@@ -47,7 +47,7 @@ export default function FeedbackRating() {
             // Submit feedback. If rating < 3 → reject & reopen (escalate)
             const feedbackType = satisfied === false || rating < 3 ? 'rejected' : 'accepted';
             await axios.put(
-                `http://localhost:5000/api/complaints/${selected._id}/feedback`,
+                `${__API_BASE__}/api/complaints/${selected._id}/feedback`,
                 { feedback: feedbackType, note: comment || `Rating: ${rating}/5` },
                 { headers: { Authorization: `Bearer ${token}` } }
             );

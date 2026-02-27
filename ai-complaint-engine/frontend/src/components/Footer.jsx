@@ -56,7 +56,7 @@ export default function Footer() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <ShieldCheck size={28} color="var(--accent-primary)" />
                         <span style={{ fontSize: '1.5rem', fontWeight: 700, color: 'white' }}>
-                            Omni<span style={{ color: 'var(--accent-primary)' }}>Watch</span>
+                            Civic<span style={{ color: 'var(--accent-primary)' }}>Sense</span>
                         </span>
                     </div>
                     <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.95rem', lineHeight: 1.6 }}>
@@ -92,7 +92,7 @@ export default function Footer() {
                     <h4 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'white', marginBottom: '0.5rem' }}>Contact Us</h4>
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', color: 'rgba(255,255,255,0.7)' }}>
                         <MapPin size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
-                        <span style={{ fontSize: '0.95rem', lineHeight: 1.5 }}>OmniWatch HQ, Department of Administrative Reforms, New Delhi 110001</span>
+                        <span style={{ fontSize: '0.95rem', lineHeight: 1.5 }}>CivicSense HQ, Department of Administrative Reforms, New Delhi 110001</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'rgba(255,255,255,0.7)' }}>
                         <Phone size={18} />
@@ -100,7 +100,7 @@ export default function Footer() {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'rgba(255,255,255,0.7)' }}>
                         <Mail size={18} />
-                        <span style={{ fontSize: '0.95rem' }}>support@omniwatch.gov.in</span>
+                        <span style={{ fontSize: '0.95rem' }}>support@civicsense.gov.in</span>
                     </div>
                 </div>
             </div>
@@ -118,7 +118,7 @@ export default function Footer() {
                 position: 'relative',
                 zIndex: 2,
             }}>
-                <span>&copy; {new Date().getFullYear()} OmniWatch. All rights reserved.</span>
+                <span>&copy; {new Date().getFullYear()} CivicSense. All rights reserved.</span>
                 <div style={{ display: 'flex', gap: '1.5rem' }}>
                     <Link to="#" style={{ color: 'rgba(255,255,255,0.5)', textDecoration: 'none', transition: 'color 0.2s' }} onMouseOver={e => e.currentTarget.style.color = 'white'} onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.5)'}>Privacy Policy</Link>
                     <Link to="#" style={{ color: 'rgba(255,255,255,0.5)', textDecoration: 'none', transition: 'color 0.2s' }} onMouseOver={e => e.currentTarget.style.color = 'white'} onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.5)'}>Terms of Service</Link>

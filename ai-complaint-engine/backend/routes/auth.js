@@ -1,9 +1,77 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
+import nodemailer from 'nodemailer';
 import { User } from '../models/User.js';
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'hackathon_secret_key_123';
+
+// ─── Hardcoded OTP (same for all roles – demo only) ──────────────────────────
+const HARDCODED_OTP = '482916';
+
+// ─── Send OTP via Nodemailer (Ethereal test account) ─────────────────────────
+router.post('/send-otp', async (req, res) => {
+    try {
+        const { email, name, role } = req.body;
+        if (!email) return res.status(400).json({ message: 'Email is required' });
+
+        // Auto-provision a free Ethereal test SMTP account (no real credentials needed)
+        const testAccount = await nodemailer.createTestAccount();
+        const transporter = nodemailer.createTransport({
+            host: 'smtp.ethereal.email',
+            port: 587,
+            secure: false,
+            auth: { user: testAccount.user, pass: testAccount.pass },
+        });
+
+        const roleLabel = (role || 'user').replace('_', ' ').toUpperCase();
+
+        const info = await transporter.sendMail({
+            from: '"CivicSense Portal" <noreply@civicsense.gov>',
+            to: email,
+            subject: `[CivicSense] Email Verification OTP`,
+            html: `
+<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:32px;
+           background:#0f172a;color:#e2e8f0;border-radius:12px;border:1px solid #1e293b;">
+  <h2 style="color:#3b82f6;margin-bottom:4px;">CivicSense Portal</h2>
+  <p style="color:#64748b;font-size:0.8rem;margin-top:0;">AI-Powered Grievance Redressal System</p>
+  <hr style="border-color:#1e293b;margin:16px 0;" />
+
+  <p>Hello <strong>${name || 'User'}</strong>,</p>
+  <p>You are registering as a <strong>${roleLabel}</strong> on the GrievanceGov portal.
+     Please verify your email with the OTP below:</p>
+
+  <div style="text-align:center;margin:28px 0;">
+    <span style="font-size:2.8rem;font-weight:bold;letter-spacing:0.35em;
+                 color:#3b82f6;background:#1e293b;padding:18px 36px;
+                 border-radius:10px;display:inline-block;
+                 border:2px solid #3b82f6;">${HARDCODED_OTP}</span>
+  </div>
+
+  <p style="color:#94a3b8;font-size:0.85rem;">
+    This OTP is valid for this session only. Do not share it with anyone.
+  </p>
+  <hr style="border-color:#1e293b;margin:20px 0;" />
+  <p style="color:#475569;font-size:0.75rem;">
+    If you did not initiate this registration, please ignore this email.
+  </p>
+</div>`,
+        });
+
+        const previewUrl = nodemailer.getTestMessageUrl(info);
+
+        // Always log the preview URL so devs can view the email in browser
+        console.log('\n📧  OTP EMAIL DISPATCHED');
+        console.log(`    To      : ${email}  (Role: ${roleLabel})`);
+        console.log(`    OTP     : ${HARDCODED_OTP}`);
+        console.log(`    Preview : ${previewUrl}\n`);
+
+        res.json({ message: 'OTP sent successfully', previewUrl });
+    } catch (error) {
+        console.error('Send OTP error:', error);
+        res.status(500).json({ message: 'Failed to send OTP email', error: error.message });
+    }
+});
 
 // ─── Auth Middleware ──────────────────────────────────────────────────────────
 const authMiddleware = (req, res, next) => {
@@ -38,7 +106,8 @@ router.post('/register', async (req, res) => {
             password,
             role: userRole,
             department: department || null,
-            phone: phone || null
+            phone: phone || null,
+            emailVerified: true   // OTP was verified on registration
         });
         await user.save();
 

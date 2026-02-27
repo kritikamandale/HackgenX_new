@@ -21,7 +21,7 @@ export default function TrackStatus() {
 
     useEffect(() => {
         if (!token || !user) return;
-        const socket = io('http://localhost:5000');
+        const socket = io(__API_BASE__);
         socket.on(`complaint_updated_${user.id}`, (updated) => {
             if (complaint && updated._id === complaint._id) setComplaint(updated);
             fetchMyComplaints();
@@ -61,7 +61,7 @@ export default function TrackStatus() {
         setFeedbackLoading(true); setFeedbackMsg('');
         try {
             const res = await axios.put(
-                `http://localhost:5000/api/complaints/${complaint._id}/feedback`,
+                `${__API_BASE__}/api/complaints/${complaint._id}/feedback`,
                 { feedback: type, note: feedbackNote },
                 { headers: { Authorization: `Bearer ${token}` } }
             );

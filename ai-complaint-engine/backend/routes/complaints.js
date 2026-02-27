@@ -251,6 +251,80 @@ router.post('/', authMiddleware, async (req, res) => {
                     note: `Classified as ${ai.department} | Priority: ${slaInfo.priority} | Risk: ${ai.riskLevel}`
                 });
 
+                // --- 2. Advanced Fraud & False/True Classification via Python ML ---
+                try {
+                    const fetch = (await import('node-fetch')).default;
+                    const FormData = (await import('form-data')).default;
+                    const form = new FormData();
+
+                    form.append('user_id', String(req.user.userId));
+
+                    // Map department to Python ComplaintCategory
+                    const catMap = {
+                        'Sanitation': 'GARBAGE',
+                        'Roads': 'POTHOLE',
+                        'Electricity': 'STREETLIGHT',
+                        'Water Supply': 'WATER'
+                    };
+                    const pyCategory = catMap[ai.department] || 'OTHER';
+                    form.append('category', pyCategory);
+                    form.append('text', description);
+                    form.append('gps_lat', String(location?.lat || 0));
+                    form.append('gps_long', String(location?.lng || 0));
+
+                    if (photo && photo.startsWith('data:image')) {
+                        // Extract base64 part
+                        const matches = photo.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+                        if (matches && matches.length === 3) {
+                            const buffer = Buffer.from(matches[2], 'base64');
+                            form.append('image', buffer, { filename: 'upload.jpg', contentType: matches[1] });
+                        }
+                    }
+
+                    console.log('Sending to Python AI Engine...');
+                    const pyRes = await fetch('http://localhost:8000/submit-complaint', {
+                        method: 'POST',
+                        body: form
+                    });
+
+                    if (pyRes.ok) {
+                        const pyData = await pyRes.json();
+                        console.log('Python AI Fraud Check:', pyData.status, pyData.risk_score);
+
+                        // Update MongoDB with python result
+                        if (pyData.status === 'REJECTED') {
+                            newComplaint.status = 'Rejected';
+                            newComplaint.riskLevel = 'Critical';
+                            newComplaint.auditLog.push({
+                                action: 'Spam/Fraud Detected',
+                                performedBy: 'AI Fraud Engine',
+                                performedByRole: 'system',
+                                note: `Rejected with Risk Score: ${pyData.risk_score.toFixed(2)}`
+                            });
+                        } else if (pyData.status === 'SUSPICIOUS') {
+                            newComplaint.status = 'Under Review';
+                            newComplaint.auditLog.push({
+                                action: 'Marked Suspicious',
+                                performedBy: 'AI Fraud Engine',
+                                performedByRole: 'system',
+                                note: `Suspicious activity. Risk Score: ${pyData.risk_score.toFixed(2)}`
+                            });
+                        } else {
+                            // APPROVED
+                            newComplaint.auditLog.push({
+                                action: 'Fraud Check Passed',
+                                performedBy: 'AI Fraud Engine',
+                                performedByRole: 'system',
+                                note: `Verified as genuine. Risk Score: ${pyData.risk_score.toFixed(2)}`
+                            });
+                        }
+                    } else {
+                        console.error('Python AI Engine Error:', pyRes.status, await pyRes.text());
+                    }
+                } catch (pyErr) {
+                    console.error('Error connecting to Python Fraud Engine:', pyErr.message);
+                }
+
                 // ── Auto-assign to least-loaded field worker in same dept ──────
                 try {
                     const workers = await User.find({ role: 'field_worker', department: ai.department });

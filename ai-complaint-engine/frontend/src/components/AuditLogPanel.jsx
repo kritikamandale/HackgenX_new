@@ -3,10 +3,10 @@ import { Clock, Shield } from 'lucide-react';
 export default function AuditLogPanel({ auditLog = [] }) {
     const roleColors = {
         citizen: '#3b82f6',
-        field_worker: '#059669',
+        field_worker: '#5eb88a',
         officer: '#7c3aed',
         commissioner: '#dc2626',
-        admin: '#0f172a',
+        admin: '#212121',
         system: '#94a3b8'
     };
 

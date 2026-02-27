@@ -86,7 +86,7 @@ export default function Login() {
                 <form onSubmit={handleSubmit} className="flex-col gap-4">
                     <div>
                         <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Email Address</label>
-                        <input type="email" className="input-base" value={email} onChange={e => setEmail(e.target.value)} required placeholder={`${role}@grievance.gov`} autoComplete="username email" />
+                        <input type="email" className="input-base" value={email} onChange={e => setEmail(e.target.value)} required placeholder={`${role}@civicsense.gov`} autoComplete="username email" />
                     </div>
                     <div>
                         <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Password</label>

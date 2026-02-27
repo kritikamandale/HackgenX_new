@@ -4,8 +4,8 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js"
+    "start": "kill-port 5000 --silent & node server.js",
+    "dev": "kill-port 5000 --silent & nodemon server.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -14,9 +14,11 @@
     "express": "^4.21.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.7.0",
+    "nodemailer": "^8.0.1",
     "socket.io": "^4.8.0"
   },
   "devDependencies": {
+    "kill-port": "^2.0.1",
     "nodemon": "^3.1.7"
   }
 }

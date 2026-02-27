@@ -35,7 +35,7 @@ export default function OfficerDashboard() {
 
     useEffect(() => {
         fetchData();
-        const socket = io('http://localhost:5000');
+        const socket = io(__API_BASE__);
         socket.on('new_complaint_processed', fetchData);
         socket.on('sla_breach', fetchData);
         return () => socket.disconnect();
@@ -45,7 +45,7 @@ export default function OfficerDashboard() {
         if (!assigningTo) { setAssignMsg('Select a field worker first.'); return; }
         try {
             const res = await axios.put(
-                `http://localhost:5000/api/complaints/${selected._id}/assign`,
+                `${__API_BASE__}/api/complaints/${selected._id}/assign`,
                 { workerId: assigningTo },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -62,7 +62,7 @@ export default function OfficerDashboard() {
         setVerifyMsg('');
         try {
             const res = await axios.put(
-                `http://localhost:5000/api/complaints/${selected._id}/verify`,
+                `${__API_BASE__}/api/complaints/${selected._id}/verify`,
                 { action, note: verifyNote },
                 { headers: { Authorization: `Bearer ${token}` } }
             );

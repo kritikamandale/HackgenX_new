@@ -5,8 +5,8 @@ import { io } from 'socket.io-client';
 import { MapPin, Camera, CheckCircle, Clock, AlertTriangle, Navigation, Upload, HardHat, Play } from 'lucide-react';
 import AuditLogPanel from '../components/AuditLogPanel';
 
-const PRIORITY_COLORS = { P0: '#ef4444', P1: '#f59e0b', P2: '#3b82f6', P3: '#10b981', Pending: '#94a3b8' };
-const STATUS_COLORS = { Submitted: '#94a3b8', Validated: '#8b5cf6', Assigned: '#3b82f6', 'In Progress': '#f59e0b', Resolved: '#10b981', Closed: '#059669', Rejected: '#ef4444', 'Under Review': '#7c3aed' };
+const PRIORITY_COLORS = { P0: '#d9736a', P1: '#cba84a', P2: '#5aabcf', P3: '#5eb88a', Pending: '#94a3b8' };
+const STATUS_COLORS = { Submitted: '#94a3b8', Validated: '#8b5cf6', Assigned: '#5aabcf', 'In Progress': '#cba84a', Resolved: '#5eb88a', Closed: '#5eb88a', Rejected: '#d9736a', 'Under Review': '#7c3aed' };
 
 export default function FieldWorkerDashboard() {
     const [complaints, setComplaints] = useState([]);
@@ -33,7 +33,7 @@ export default function FieldWorkerDashboard() {
 
     useEffect(() => {
         fetchAssigned();
-        const socket = io('http://localhost:5000');
+        const socket = io(__API_BASE__);
         socket.on('new_complaint_processed', fetchAssigned);
         return () => socket.disconnect();
     }, [token]);
@@ -67,7 +67,7 @@ export default function FieldWorkerDashboard() {
         setStartedMsg('');
         try {
             const res = await axios.put(
-                `http://localhost:5000/api/complaints/${selected._id}/start`,
+                `${__API_BASE__}/api/complaints/${selected._id}/start`,
                 {},
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -87,7 +87,7 @@ export default function FieldWorkerDashboard() {
         setResolveMsg('');
         try {
             const res = await axios.put(
-                `http://localhost:5000/api/complaints/${selected._id}/resolve`,
+                `${__API_BASE__}/api/complaints/${selected._id}/resolve`,
                 { afterPhoto, currentLat: currentGps?.lat, currentLng: currentGps?.lng },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -110,7 +110,7 @@ export default function FieldWorkerDashboard() {
             <div className="flex-row justify-between animate-fade-in" style={{ marginBottom: '2rem' }}>
                 <div className="flex-row gap-4">
                     <div style={{ padding: '0.75rem', background: 'rgba(5,150,105,0.1)', borderRadius: '50%' }}>
-                        <HardHat size={28} color="#059669" />
+                        <HardHat size={28} color="#5eb88a" />
                     </div>
                     <div>
                         <h1 style={{ fontSize: '1.8rem' }}>Field Worker Portal</h1>
@@ -119,7 +119,7 @@ export default function FieldWorkerDashboard() {
                         </p>
                     </div>
                 </div>
-                <div style={{ padding: '0.5rem 1rem', background: 'rgba(5,150,105,0.1)', borderRadius: '100px', color: '#059669', fontWeight: 600, fontSize: '0.9rem' }}>
+                <div style={{ padding: '0.5rem 1rem', background: 'rgba(168,224,196,0.15)', borderRadius: '100px', color: '#5eb88a', fontWeight: 600, fontSize: '0.9rem' }}>
                     {complaints.filter(c => ['Assigned', 'In Progress'].includes(c.status)).length} Active Tasks
                 </div>
             </div>
@@ -142,7 +142,7 @@ export default function FieldWorkerDashboard() {
                             onClick={() => { setSelected(c); setAfterPhoto(null); setCurrentGps(null); setResolveMsg(''); setStartedMsg(''); }}
                             style={{
                                 cursor: 'pointer', padding: '1.25rem',
-                                border: selected?._id === c._id ? '2px solid #059669' : '1px solid var(--border-color)',
+                                border: selected?._id === c._id ? '2px solid #5eb88a' : '1px solid var(--border-color)',
                                 transition: 'all 0.2s'
                             }}
                         >
@@ -166,7 +166,7 @@ export default function FieldWorkerDashboard() {
                             </div>
                             {c.ward && <div style={{ marginTop: '0.4rem', fontSize: '0.78rem', color: '#3b82f6' }}>🏘 {c.ward}</div>}
                             {c.slaDeadline && (
-                                <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: c.slaBreached ? '#ef4444' : '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: c.slaBreached ? '#d9736a' : '#cba84a', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                                     {c.slaBreached ? <AlertTriangle size={13} /> : <Clock size={13} />}
                                     SLA: {c.slaBreached ? 'BREACHED' : `Due ${new Date(c.slaDeadline).toLocaleString()}`}
                                 </div>
@@ -179,7 +179,7 @@ export default function FieldWorkerDashboard() {
                 {selected && (
                     <div className="flex-col animate-fade-in" style={{ gap: '1.5rem' }}>
                         <div className="glass-panel" style={{ padding: '1.5rem', border: '1px solid rgba(5,150,105,0.2)' }}>
-                            <h3 className="flex-row gap-2" style={{ marginBottom: '1.25rem', color: '#059669' }}>
+                            <h3 className="flex-row gap-2" style={{ marginBottom: '1.25rem', color: '#5eb88a' }}>
                                 <CheckCircle size={20} /> Complaint Actions
                             </h3>
 
@@ -210,7 +210,7 @@ export default function FieldWorkerDashboard() {
                                     <p style={{ fontSize: '0.82rem', color: '#3b82f6', fontWeight: 600, marginBottom: '0.5rem' }}>📌 Step 1: Start Work</p>
                                     <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>Tap below when you arrive at the location to begin.</p>
                                     {startedMsg && (
-                                        <div style={{ padding: '0.5rem 0.75rem', borderRadius: 8, marginBottom: '0.6rem', fontSize: '0.82rem', background: 'rgba(5,150,105,0.08)', color: '#059669' }}>
+                                        <div style={{ padding: '0.5rem 0.75rem', borderRadius: 8, marginBottom: '0.6rem', fontSize: '0.82rem', background: 'rgba(168,224,196,0.12)', color: '#5eb88a' }}>
                                             {startedMsg}
                                         </div>
                                     )}
@@ -237,8 +237,8 @@ export default function FieldWorkerDashboard() {
                                         <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>After Photo (Required) *</p>
                                         {afterPhoto ? (
                                             <div className="flex-col" style={{ gap: '0.5rem' }}>
-                                                <img src={afterPhoto} alt="After" style={{ width: '100%', maxHeight: '150px', objectFit: 'cover', borderRadius: 'var(--radius-sm)', border: '2px solid #059669' }} />
-                                                <button onClick={() => setAfterPhoto(null)} style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.8rem', cursor: 'pointer', textDecoration: 'underline', alignSelf: 'flex-start' }}>Remove</button>
+                                                <img src={afterPhoto} alt="After" style={{ width: '100%', maxHeight: '150px', objectFit: 'cover', borderRadius: 'var(--radius-sm)', border: '2px solid #5eb88a' }} />
+                                                <button onClick={() => setAfterPhoto(null)} style={{ background: 'none', border: 'none', color: '#d9736a', fontSize: '0.8rem', cursor: 'pointer', textDecoration: 'underline', alignSelf: 'flex-start' }}>Remove</button>
                                             </div>
                                         ) : (
                                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', border: '2px dashed var(--border-color)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', background: 'var(--bg-page)' }}>
@@ -257,7 +257,7 @@ export default function FieldWorkerDashboard() {
                                     <div style={{ marginBottom: '1.25rem' }}>
                                         <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>GPS Geo-Fence Verification</p>
                                         {currentGps ? (
-                                            <div style={{ padding: '0.75rem', background: 'rgba(5,150,105,0.08)', borderRadius: 'var(--radius-sm)', fontSize: '0.88rem', color: '#059669', fontFamily: 'monospace' }}>
+                                            <div style={{ padding: '0.75rem', background: 'rgba(168,224,196,0.12)', borderRadius: 'var(--radius-sm)', fontSize: '0.88rem', color: '#5eb88a', fontFamily: 'monospace' }}>
                                                 📍 {currentGps.lat.toFixed(6)}, {currentGps.lng.toFixed(6)}
                                                 {gpsError && <span style={{ color: '#f59e0b', fontFamily: 'sans-serif', fontSize: '0.8rem', display: 'block', marginTop: '0.25rem' }}>{gpsError}</span>}
                                             </div>

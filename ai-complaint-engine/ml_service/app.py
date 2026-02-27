@@ -245,3 +245,183 @@ def predict(req: PredictRequest):
         sentiment_confidence=sent_conf,
         model_used="+".join(model_flags),
     )
+
+
+# ─── Smart Summarizer (from AI_Powered_Grievance_Redressal_System summarizer.py) ──
+class SummarizeRequest(BaseModel):
+    text: str
+
+
+class SummarizeResponse(BaseModel):
+    summary: str
+
+
+def smart_summary(text: str) -> str:
+    """
+    Rule-based complaint summarizer adapted from
+    AI_Powered_Grievance_Redressal_System-main/src/summarizer.py
+    """
+    if not text or not isinstance(text, str):
+        return ""
+    text = text.strip()
+    words = text.split()
+    if len(words) <= 10:
+        return text
+    sentences = [s.strip() for s in text.split(".") if s.strip()]
+    first = sentences[0] if sentences else text[:100]
+    lower = text.lower()
+    if "water" in lower:
+        return f"Water Issue: {first}"
+    elif "power" in lower or "electric" in lower or "light" in lower:
+        return f"Power/Electricity Issue: {first}"
+    elif "road" in lower or "pothole" in lower:
+        return f"Road Condition: {first}"
+    elif "garbage" in lower or "sewage" in lower or "sanitation" in lower or "waste" in lower:
+        return f"Sanitation Problem: {first}"
+    elif "tree" in lower or "park" in lower or "public" in lower:
+        return f"Public Works: {first}"
+    elif "bill" in lower or "payment" in lower or "charge" in lower:
+        return f"Billing Issue: {first}"
+    else:
+        return f"General Complaint: {first}"
+
+
+@app.post("/summarize", response_model=SummarizeResponse)
+def summarize(req: SummarizeRequest):
+    """Generates a rule-based smart summary for a complaint text."""
+    return SummarizeResponse(summary=smart_summary(req.text.strip()))
+
+
+# ─── AI Chatbot (from AI_Powered_Grievance_Redressal_System qna_faiss.py) ──────
+class ChatRequest(BaseModel):
+    query: str
+
+
+class ChatResponse(BaseModel):
+    response: str
+    intent: str
+
+
+_CHATBOT_RESPONSES = {
+    "greeting": (
+        "Hello! I'm your AI Grievance Assistant 🤖\n"
+        "I can help you with submitting complaints, tracking status, "
+        "SLA timelines, and more. What would you like to know?"
+    ),
+    "how_to_submit": (
+        "To file a grievance:\n"
+        "1. Click 'File Grievance' in the sidebar\n"
+        "2. Fill in your name, contact, and address\n"
+        "3. Describe the issue in the description box\n"
+        "4. Click 'AI Classify' to auto-detect the department\n"
+        "5. Submit — you'll receive a unique Tracking ID."
+    ),
+    "how_to_update": (
+        "To update a complaint:\n"
+        "• Go to 'My Complaints' and select the complaint\n"
+        "• You can only update complaints still in 'Pending' status\n"
+        "• Once assigned to a field officer, edits may be restricted."
+    ),
+    "how_to_delete": (
+        "Complaints can be withdrawn before they are assigned to an officer. "
+        "Once the status is 'In Review' or beyond, deletion is not allowed."
+    ),
+    "valid_issues": (
+        "You can report these public issues:\n"
+        "• Electricity / Street Lights\n"
+        "• Water Supply / Pipe Leaks\n"
+        "• Roads / Potholes\n"
+        "• Garbage / Sanitation\n"
+        "• Tree Falls / Public Works\n"
+        "• Billing Issues\n"
+        "• Technical Support\n\n"
+        "Private property disputes are not accepted."
+    ),
+    "response_time": (
+        "SLA Response Times:\n"
+        "🔴 Electricity (P0): 4 hours\n"
+        "🟠 Water Supply (P1): 8 hours\n"
+        "🟠 Roads (P1): 12 hours\n"
+        "🟡 Sanitation (P2): 24 hours\n"
+        "🟡 Public Works (P2): 48 hours\n"
+        "🟢 Billing/Logistics (P3): 72 hours\n\n"
+        "Critical complaints are escalated immediately."
+    ),
+    "track_status": (
+        "To track your complaint:\n"
+        "• Go to 'My Complaints' in the dashboard\n"
+        "• Or use 'Track Status' with your Tracking ID\n"
+        "• Real-time updates appear in the Notifications panel."
+    ),
+    "app_info": (
+        "This is the AI-Powered Grievance Redressal Portal. Features:\n"
+        "🤖 BERT/DistilBERT department classification\n"
+        "📊 Sentiment & urgency detection\n"
+        "🗺️ Auto ward detection via GPS\n"
+        "📡 Real-time updates via WebSocket\n"
+        "⏱️ SLA tracking with auto-escalation"
+    ),
+    "escalation": (
+        "Escalation happens automatically when SLA is breached. "
+        "You can also flag a complaint as 'Urgent' at submission. "
+        "Commissioner-level review is triggered for P0/Critical issues."
+    ),
+    "department": (
+        "Our AI Engine auto-detects the department from your description. "
+        "Departments: Electricity, Water Supply, Roads, Sanitation, "
+        "Public Works, Billing, Tech Support. "
+        "You can also select manually when filing."
+    ),
+    "thanks": "You're welcome! 😊 Need anything else? I'm here to help.",
+}
+
+
+def _detect_chatbot_intent(query: str) -> str:
+    """
+    Intent detection adapted from qna_faiss.py detect_intent().
+    """
+    q = query.lower()
+    if any(w in q for w in ["hello", "hi ", "hi,", "hey", "good morning", "good afternoon", "namaste"]):
+        return "greeting"
+    if any(w in q for w in ["thank", "thanks", "thank you", "great", "awesome", "perfect"]):
+        return "thanks"
+    if any(w in q for w in ["submit", "file", "register", "raise", "create new", "new complaint", "new grievance"]):
+        return "how_to_submit"
+    if any(w in q for w in ["update", "edit", "change", "modify"]):
+        return "how_to_update"
+    if any(w in q for w in ["delete", "cancel", "withdraw", "remove"]):
+        return "how_to_delete"
+    if "valid" in q or "what" in q and "report" in q or "accept" in q or "eligible" in q:
+        return "valid_issues"
+    if any(w in q for w in ["how long", "when", "sla", "deadline", "response time", "days", "hours", "resolv"]):
+        return "response_time"
+    if any(w in q for w in ["track", "status", "check", "follow", "progress", "my complaint"]):
+        return "track_status"
+    if any(w in q for w in ["about", "what is", "how does", "portal", "website", "app", "platform", "system"]):
+        return "app_info"
+    if any(w in q for w in ["escalat", "urgent", "critical", "emergency"]):
+        return "escalation"
+    if any(w in q for w in ["department", "dept", "classify", "routing", "which dept"]):
+        return "department"
+    return "general"
+
+
+@app.post("/chatbot", response_model=ChatResponse)
+def chatbot(req: ChatRequest):
+    """
+    AI chatbot endpoint adapted from qna_faiss.py chatbot() with intent detection
+    and static responses for the grievance portal.
+    """
+    query = req.query.strip()
+    if not query:
+        return ChatResponse(
+            response="Please type a question and I'll do my best to help!",
+            intent="empty"
+        )
+    intent = _detect_chatbot_intent(query)
+    response = _CHATBOT_RESPONSES.get(
+        intent,
+        "I can help with: filing complaints, tracking status, SLA timelines, "
+        "valid issues, department routing, and escalation. What would you like to know?"
+    )
+    return ChatResponse(response=response, intent=intent)

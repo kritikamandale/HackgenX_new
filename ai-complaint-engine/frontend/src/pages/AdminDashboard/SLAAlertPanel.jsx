@@ -10,7 +10,7 @@ export default function SLAAlertPanel() {
     const [dismissed, setDismissed] = useState(new Set());
 
     useEffect(() => {
-        const socket = io('http://localhost:5000');
+        const socket = io(__API_BASE__);
         socket.on('sla_breach', (alert) => {
             setAlerts(prev => {
                 const exists = prev.find(a => a._id === alert._id);

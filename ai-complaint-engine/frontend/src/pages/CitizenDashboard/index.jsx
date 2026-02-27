@@ -9,6 +9,7 @@ import Notifications from './Notifications';
 import FeedbackRating from './FeedbackRating';
 import InfraHealth from './InfraHealth';
 import SubmitComplaintSection from './SubmitComplaintSection';
+import AIAssistantWidget from '../../components/AIAssistantWidget';
 import axios from 'axios';
 import {
     LayoutDashboard, User, Map, BarChart2, Bell, Star, Activity,
@@ -90,7 +91,7 @@ export default function CitizenDashboard() {
             {/* Sidebar */}
             <aside style={{
                 width: sidebarCollapsed ? '72px' : '240px',
-                background: '#0f172a',
+                background: '#212121',
                 display: 'flex', flexDirection: 'column',
                 transition: 'width 0.3s ease',
                 position: 'fixed', top: 0, left: mobileOpen ? 0 : undefined,
@@ -102,12 +103,12 @@ export default function CitizenDashboard() {
             >
                 {/* Logo */}
                 <div style={{ padding: '1.25rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #0284c7, #0ea5e9)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <ClipboardList size={18} color="white" />
                     </div>
                     {!sidebarCollapsed && (
                         <div>
-                            <p style={{ color: '#64748b', fontSize: '0.72rem' }}>Citizen Portal</p>
+                            <p style={{ color: '#f8fafc', fontSize: '1rem', fontWeight: 600, letterSpacing: '0.5px' }}>Citizen Portal</p>
                         </div>
                     )}
                 </div>
@@ -116,7 +117,7 @@ export default function CitizenDashboard() {
                 {!sidebarCollapsed && (user || profile) && (
                     <div style={{ padding: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <div style={{
-                            width: 38, height: 38, borderRadius: '50%', background: 'linear-gradient(135deg,#0284c7,#10b981)',
+                            width: 38, height: 38, borderRadius: '50%', background: 'linear-gradient(135deg,#86C5E5,#A8E0C4)',
                             overflow: 'hidden', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'
                         }}>
                             {profile?.profilePicture
@@ -132,38 +133,47 @@ export default function CitizenDashboard() {
                 )}
 
                 {/* Nav items */}
-                <nav style={{ flex: 1, padding: '1rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <nav style={{ flex: 1, padding: '1rem 0.6rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                     {NAV_ITEMS.map(({ id, label, icon: Icon, highlight }) => {
                         const active = activeSection === id;
                         return (
                             <button key={id} onClick={() => navTo(id)}
+                                onMouseEnter={(e) => {
+                                    if (!active) {
+                                        e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
+                                        e.currentTarget.style.color = highlight ? 'var(--accent-secondary)' : '#f8fafc';
+                                    }
+                                }}
+                                onMouseLeave={(e) => {
+                                    if (!active) {
+                                        e.currentTarget.style.background = highlight ? 'color-mix(in sRGB, var(--accent-secondary) 12%, transparent)' : 'transparent';
+                                        e.currentTarget.style.color = highlight ? 'var(--accent-secondary)' : '#94a3b8';
+                                    }
+                                }}
                                 style={{
                                     display: 'flex', alignItems: 'center', gap: '0.75rem',
-                                    padding: sidebarCollapsed ? '0.75rem' : '0.75rem 1rem',
-                                    borderRadius: 8, border: 'none', cursor: 'pointer',
+                                    padding: sidebarCollapsed ? '0.8rem' : '0.8rem 1.25rem',
+                                    borderRadius: '50px', border: 'none', cursor: 'pointer',
                                     background: active
-                                        ? 'rgba(2,132,199,0.2)'
+                                        ? 'color-mix(in sRGB, var(--accent-primary) 18%, transparent)'
                                         : highlight
-                                            ? 'rgba(16,185,129,0.1)'
+                                            ? 'color-mix(in sRGB, var(--accent-secondary) 12%, transparent)'
                                             : 'transparent',
-                                    color: active ? '#38bdf8' : highlight ? '#34d399' : '#94a3b8',
-                                    fontWeight: active ? 600 : highlight ? 600 : 400,
+                                    color: active ? 'var(--accent-primary)' : highlight ? 'var(--accent-secondary)' : '#94a3b8',
+                                    fontWeight: active ? 600 : highlight ? 600 : 500,
                                     fontSize: '0.88rem',
-                                    transition: 'all 0.2s',
+                                    transition: 'all 0.25s ease',
                                     justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
-                                    borderLeft: active
-                                        ? '3px solid #0284c7'
-                                        : highlight
-                                            ? '3px solid rgba(16,185,129,0.5)'
-                                            : '3px solid transparent',
                                     width: '100%', textAlign: 'left', whiteSpace: 'nowrap',
+                                    boxShadow: active ? '0 4px 12px color-mix(in sRGB, var(--accent-primary) 10%, transparent)' : 'none',
+                                    transform: active && !sidebarCollapsed ? 'scale(1.02)' : 'scale(1)'
                                 }}
                                 title={sidebarCollapsed ? label : undefined}
                             >
                                 <Icon size={18} style={{ flexShrink: 0 }} />
                                 {!sidebarCollapsed && label}
                                 {id === 'notifications' && unreadCount > 0 && !sidebarCollapsed && (
-                                    <span style={{ marginLeft: 'auto', background: '#ef4444', color: 'white', fontSize: '0.65rem', fontWeight: 700, borderRadius: '100px', padding: '1px 7px', minWidth: 18, textAlign: 'center' }}>{unreadCount}</span>
+                                    <span style={{ marginLeft: 'auto', background: '#F4A698', color: '#212121', fontSize: '0.65rem', fontWeight: 700, borderRadius: '100px', padding: '1px 7px', minWidth: 18, textAlign: 'center' }}>{unreadCount}</span>
                                 )}
                             </button>
                         );
@@ -214,7 +224,7 @@ export default function CitizenDashboard() {
                         {/* Quick file grievance CTA in header */}
                         {activeSection !== 'submit' && (
                             <button onClick={() => navTo('submit')}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', background: '#059669', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: '0.82rem', boxShadow: '0 2px 8px rgba(5,150,105,0.3)' }}>
+                                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', background: '#A8E0C4', color: '#212121', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: '0.82rem', boxShadow: '0 2px 8px rgba(168,224,196,0.4)' }}>
                                 <FilePlus size={15} /> + File Grievance
                             </button>
                         )}
@@ -222,11 +232,11 @@ export default function CitizenDashboard() {
                             style={{ position: 'relative', background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', borderRadius: '50%', color: 'var(--text-secondary)' }}>
                             <Bell size={20} />
                             {unreadCount > 0 && (
-                                <span style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, background: '#ef4444', borderRadius: '50%', border: '2px solid var(--bg-page)' }} />
+                                <span style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, background: '#F4A698', borderRadius: '50%', border: '2px solid var(--bg-page)' }} />
                             )}
                         </button>
                         <button onClick={() => setActiveSection('profile')}
-                            style={{ width: 34, height: 34, borderRadius: '50%', border: '2px solid var(--accent-primary)', overflow: 'hidden', cursor: 'pointer', background: 'linear-gradient(135deg,#0284c7,#10b981)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            style={{ width: 34, height: 34, borderRadius: '50%', border: '2px solid var(--accent-primary)', overflow: 'hidden', cursor: 'pointer', background: 'linear-gradient(135deg,#86C5E5,#A8E0C4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             {profile?.profilePicture
                                 ? <img src={profile.profilePicture} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 : <span style={{ color: 'white', fontWeight: 700, fontSize: '0.9rem' }}>{user?.name?.charAt(0)}</span>
@@ -251,6 +261,9 @@ export default function CitizenDashboard() {
                     .dashboard-content { padding: 1rem !important; }
                 }
             `}</style>
+
+            {/* AI Chatbot Widget — from AI_Powered_Grievance_Redressal_System qna_faiss.py */}
+            <AIAssistantWidget />
         </div>
     );
 }

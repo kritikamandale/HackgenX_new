@@ -1,6 +1,7 @@
 import { useState, useContext } from 'react';
 import axios from 'axios';
 import { AuthContext } from '../context/AuthContext';
+import LocationPicker from '../components/LocationPicker';
 import {
     CheckCircle, MapPin, Camera, Upload, Building2, User, Phone,
     MapPin as MapPinIcon, Info, Sparkles, Loader2, Brain
@@ -38,6 +39,13 @@ export default function SubmitComplaint() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [successData, setSuccessData] = useState(null);
 
+    // OTP states
+    const [showOtp, setShowOtp] = useState(false);
+    const [otp, setOtp] = useState('');
+    const [otpSending, setOtpSending] = useState(false);
+    const [otpPreviewUrl, setOtpPreviewUrl] = useState('');
+    const HARDCODED_OTP = '482916';
+
     // AI classify state
     const [isClassifying, setIsClassifying] = useState(false);
     const [aiResult, setAiResult] = useState(null); // { department, sentiment, confidence, model_used }
@@ -52,13 +60,14 @@ export default function SubmitComplaint() {
         if (name === 'description') { setAiResult(null); setClassifyError(''); }
     };
 
-    const handleGetLocation = () => {
-        setLocation({ lat: 28.6139, lng: 77.2090, address: 'Connaught Place, New Delhi, India' });
-    };
 
     const handlePhotoUpload = (e) => {
         if (e.target.files && e.target.files[0]) {
-            setPhoto('https://via.placeholder.com/400x300.png?text=Uploaded+Proof');
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setPhoto(reader.result);
+            };
+            reader.readAsDataURL(e.target.files[0]);
         }
     };
 
@@ -102,6 +111,35 @@ export default function SubmitComplaint() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        // ── 1: Send OTP ──
+        if (!showOtp) {
+            setOtpSending(true);
+            try {
+                // We use the 'contact' field as the email for the OTP sender
+                const res = await fetch('http://localhost:5000/api/auth/send-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: formData.contact, name: formData.name, role: 'citizen_complaint' })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || 'Failed to send OTP');
+                setOtpPreviewUrl(data.previewUrl || '');
+                setShowOtp(true);
+            } catch (err) {
+                alert(err.message || 'Could not send OTP');
+            } finally {
+                setOtpSending(false);
+            }
+            return;
+        }
+
+        // ── 2: Verify OTP and Submit Grievance ──
+        if (otp !== HARDCODED_OTP) {
+            alert('Invalid OTP. Please enter the correct 6-digit code.');
+            return;
+        }
+
         setIsSubmitting(true);
         try {
             const payload = { ...formData, photo, location };
@@ -338,7 +376,7 @@ export default function SubmitComplaint() {
                         </div>
 
                         {/* Media and Location Grid */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                             {/* Photo Upload */}
                             <div style={{ background: 'var(--bg-page)', padding: '1.5rem', borderRadius: 'var(--radius-md)', border: '1px dashed var(--border-color)', textAlign: 'center', position: 'relative' }}>
                                 {photo ? (
@@ -362,50 +400,71 @@ export default function SubmitComplaint() {
                                 )}
                             </div>
 
-                            {/* Location Picker */}
-                            <div style={{ background: 'var(--bg-page)', padding: '1.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '1rem', textAlign: 'center' }}>
-                                {location ? (
-                                    <div className="animate-fade-in flex-col" style={{ alignItems: 'center', gap: '0.5rem' }}>
-                                        <div style={{ padding: '0.75rem', background: 'rgba(2, 132, 199, 0.1)', borderRadius: '50%' }}>
-                                            <MapPin size={32} color="var(--accent-primary)" />
-                                        </div>
-                                        <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>Location Captured</span>
-                                        <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{location.address}</span>
-                                        <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>{location.lat.toFixed(4)}, {location.lng.toFixed(4)}</span>
-                                    </div>
-                                ) : (
-                                    <>
-                                        <div style={{ padding: '0.75rem', background: 'var(--bg-element)', borderRadius: '50%' }}>
-                                            <MapPin size={32} color="var(--text-muted)" />
-                                        </div>
-                                        <div className="flex-col" style={{ gap: '0.25rem' }}>
-                                            <span style={{ fontSize: '0.95rem', fontWeight: 500 }}>Incident Location</span>
-                                            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Required for geospatial analysis</span>
-                                        </div>
-                                        <button type="button" onClick={handleGetLocation} className="btn-primary" style={{ background: '#4285F4', color: 'white' }}>
-                                            <MapPin size={16} /> Auto-Fetch via Google Maps
-                                        </button>
-                                    </>
-                                )}
+                            {/* Location Picker — Google Maps */}
+                            <div style={{ background: 'var(--bg-page)', padding: '1.25rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                                <p style={{ margin: '0 0 0.75rem', fontWeight: 600, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                    <MapPin size={15} color="var(--accent-primary)" /> Incident Location *
+                                </p>
+                                <LocationPicker location={location} onLocationChange={setLocation} />
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Footer / Submit */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem', background: 'rgba(15, 23, 42, 0.05)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: '60%' }}>
-                        <strong style={{ color: 'var(--text-primary)' }}>Notice:</strong> By submitting, you affirm that the information provided is accurate and consent to its analysis by our AI infrastructure.
+                {!showOtp ? (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem', background: 'rgba(15, 23, 42, 0.05)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: '60%' }}>
+                            <strong style={{ color: 'var(--text-primary)' }}>Notice:</strong> By submitting, you affirm that the information provided is accurate and consent to its analysis by our AI infrastructure.
+                        </div>
+                        <button
+                            type="submit"
+                            className="btn-primary"
+                            disabled={otpSending || formData.description.length < 5 || !formData.name || !formData.contact || !formData.homeAddress}
+                            style={{ padding: '1rem 2rem', fontSize: '1.1rem', opacity: (otpSending || formData.description.length < 5 || !formData.name || !formData.contact) ? 0.7 : 1 }}
+                        >
+                            {otpSending ? 'Sending OTP Securely...' : 'Send OTP & Verify Request'}
+                        </button>
                     </div>
-                    <button
-                        type="submit"
-                        className="btn-primary"
-                        disabled={isSubmitting || formData.description.length < 5 || !formData.name || !formData.contact || !formData.homeAddress}
-                        style={{ padding: '1rem 2rem', fontSize: '1.1rem', opacity: (isSubmitting || formData.description.length < 5 || !formData.name || !formData.contact) ? 0.7 : 1 }}
-                    >
-                        {isSubmitting ? 'Transmitting Data...' : 'Submit Grievance Securely'}
-                    </button>
-                </div>
+                ) : (
+                    <div className="glass-panel animate-slide-up" style={{ padding: '2rem', border: '2px solid var(--accent-primary)', textAlign: 'center' }}>
+                        <h3 style={{ marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Email Verification Required</h3>
+                        <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
+                            An OTP has been sent to <strong>{formData.contact}</strong>. Please enter it below to confirm your grievance submission.
+                        </p>
+
+                        <div style={{ maxWidth: '300px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                            <input
+                                type="text"
+                                className="input-base"
+                                value={otp}
+                                onChange={e => setOtp(e.target.value)}
+                                placeholder="Enter 6-digit OTP"
+                                maxLength={6}
+                                required
+                                style={{ textAlign: 'center', fontSize: '1.5rem', letterSpacing: '0.3em', padding: '1rem' }}
+                            />
+
+                            {otpPreviewUrl && (
+                                <a href={otpPreviewUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.8rem', color: 'var(--accent-primary)', textDecoration: 'underline' }}>
+                                    (Dev Mode) View OTP Email
+                                </a>
+                            )}
+
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                <button type="button" onClick={() => setShowOtp(false)} className="btn-secondary" style={{ flex: 1 }}>Back</button>
+                                <button
+                                    type="submit"
+                                    className="btn-primary"
+                                    disabled={isSubmitting || otp.length < 6}
+                                    style={{ flex: 2, opacity: (isSubmitting || otp.length < 6) ? 0.7 : 1 }}
+                                >
+                                    {isSubmitting ? 'Transmitting Data...' : 'Verify & Submit Grievance'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
             </form>
 

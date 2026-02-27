@@ -1,9 +1,10 @@
-import { useState, useContext } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext';
+import LocationPicker from '../../components/LocationPicker';
 import {
     CheckCircle, MapPin, Camera, Upload, Building2, User, Phone,
-    Info, Sparkles, Loader2, Brain, FilePlus
+    Info, Sparkles, Loader2, Brain, FilePlus, FileText
 } from 'lucide-react';
 
 const SENTIMENT_STYLE = {
@@ -38,43 +39,52 @@ export default function SubmitComplaintSection({ onSuccess }) {
     const [isClassifying, setIsClassifying] = useState(false);
     const [aiResult, setAiResult] = useState(null);
     const [classifyError, setClassifyError] = useState('');
+    // AI Summarizer state (from AI_Powered_Grievance_Redressal_System summarizer.py)
+    const [smartSummaryText, setSmartSummaryText] = useState('');
+    const [isSummarizing, setIsSummarizing] = useState(false);
     const { token } = useContext(AuthContext);
+
+    // Debounced live summary — calls /api/ai/summarize as the user types
+    useEffect(() => {
+        if (formData.description.trim().length < 20) {
+            setSmartSummaryText('');
+            return;
+        }
+        const timer = setTimeout(async () => {
+            setIsSummarizing(true);
+            try {
+                const res = await axios.post(
+                    'http://localhost:5000/api/ai/summarize',
+                    { text: formData.description },
+                    { headers: { Authorization: `Bearer ${token}` } }
+                );
+                setSmartSummaryText(res.data.summary || '');
+            } catch {
+                setSmartSummaryText('');
+            } finally {
+                setIsSummarizing(false);
+            }
+        }, 1200); // 1.2s debounce
+        return () => clearTimeout(timer);
+    }, [formData.description, token]);
+
+    // When location set, also auto-detect ward
+    const handleLocationChange = async (loc) => {
+        setLocation(loc);
+        if (!loc) { setDetectedWard(null); return; }
+        try {
+            const res = await axios.post('http://localhost:5000/api/wards/detect',
+                { lat: loc.lat, lng: loc.lng },
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            setDetectedWard(res.data.wardName);
+        } catch { setDetectedWard(null); }
+    };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
-        if (name === 'description') { setAiResult(null); setClassifyError(''); }
-    };
-
-    const handleGetLocation = () => {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                async pos => {
-                    const lat = pos.coords.latitude;
-                    const lng = pos.coords.longitude;
-                    setLocation({ lat, lng, address: 'Location captured via GPS' });
-                    // Auto-detect ward
-                    try {
-                        const res = await axios.post('http://localhost:5000/api/wards/detect',
-                            { lat, lng },
-                            { headers: { Authorization: `Bearer ${token}` } }
-                        );
-                        setDetectedWard(res.data.wardName);
-                    } catch { setDetectedWard(null); }
-                },
-                () => {
-                    const fallbackLat = 18.5204, fallbackLng = 73.8567;
-                    setLocation({ lat: fallbackLat, lng: fallbackLng, address: 'Connaught Place, New Delhi (fallback)' });
-                    // Try ward detect with fallback too
-                    axios.post('http://localhost:5000/api/wards/detect',
-                        { lat: fallbackLat, lng: fallbackLng },
-                        { headers: { Authorization: `Bearer ${token}` } }
-                    ).then(res => setDetectedWard(res.data.wardName)).catch(() => { });
-                }
-            );
-        } else {
-            setLocation({ lat: 28.6139, lng: 77.2090, address: 'New Delhi (fallback)' });
-        }
+        if (name === 'description') { setAiResult(null); setClassifyError(''); setSmartSummaryText(''); }
     };
 
     const handlePhotoUpload = (e) => {
@@ -214,6 +224,34 @@ export default function SubmitComplaintSection({ onSuccess }) {
                             <textarea className="input-base" style={{ minHeight: '110px', resize: 'vertical', lineHeight: 1.6 }}
                                 name="description" value={formData.description} onChange={handleChange}
                                 placeholder="Briefly describe the issue. Include dates or amounts if relevant." required />
+
+                            {/* AI Smart Summary Preview (from summarizer.py) */}
+                            {(smartSummaryText || isSummarizing) && (
+                                <div style={{
+                                    marginTop: '0.6rem',
+                                    padding: '0.6rem 0.875rem',
+                                    borderRadius: 8,
+                                    background: 'rgba(16,185,129,0.06)',
+                                    border: '1px solid rgba(16,185,129,0.2)',
+                                    display: 'flex',
+                                    alignItems: 'flex-start',
+                                    gap: '0.5rem',
+                                }}>
+                                    {isSummarizing
+                                        ? <Loader2 size={14} color="#10b981" style={{ flexShrink: 0, marginTop: 2, animation: 'spin 1s linear infinite' }} />
+                                        : <FileText size={14} color="#10b981" style={{ flexShrink: 0, marginTop: 2 }} />
+                                    }
+                                    <div>
+                                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                            AI Summary
+                                        </span>
+                                        <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                                            {isSummarizing ? 'Generating summary…' : smartSummaryText}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
                             <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                                 <button type="button" onClick={handleClassify}
                                     disabled={isClassifying || formData.description.trim().length < 10}
@@ -263,7 +301,7 @@ export default function SubmitComplaintSection({ onSuccess }) {
                         </div>
 
                         {/* Photo + Location */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                             {/* Photo upload */}
                             <div style={{ background: 'var(--bg-page)', padding: '1.25rem', borderRadius: 10, border: '2px dashed var(--border-color)', textAlign: 'center', position: 'relative', cursor: 'pointer' }}>
                                 {photo ? (
@@ -282,34 +320,16 @@ export default function SubmitComplaintSection({ onSuccess }) {
                                 )}
                             </div>
 
-                            {/* Location */}
-                            <div style={{ background: 'var(--bg-page)', padding: '1.25rem', borderRadius: 10, border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '0.75rem', textAlign: 'center' }}>
-                                {location ? (
-                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem' }}>
-                                        <div style={{ padding: '0.65rem', background: 'rgba(2,132,199,0.1)', borderRadius: '50%' }}>
-                                            <MapPin size={28} color="#0284c7" />
-                                        </div>
-                                        <p style={{ fontWeight: 600, fontSize: '0.88rem', color: '#0284c7' }}>Location Captured ✓</p>
-                                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{location.address}</p>
-                                        <p style={{ fontSize: '0.7rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>{location.lat?.toFixed(4)}, {location.lng?.toFixed(4)}</p>
-                                        {detectedWard && (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.3rem 0.7rem', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.25)', borderRadius: 100, fontSize: '0.75rem', fontWeight: 600, color: '#3b82f6' }}>
-                                                🏘 {detectedWard}
-                                            </div>
-                                        )}
+                            {/* Location Picker — Google Maps */}
+                            <div style={{ background: 'var(--bg-page)', padding: '1.25rem', borderRadius: 10, border: '1px solid var(--border-color)' }}>
+                                <p style={{ margin: '0 0 0.75rem', fontWeight: 600, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                    <MapPin size={15} color="var(--accent-primary)" /> Incident Location *
+                                </p>
+                                <LocationPicker location={location} onLocationChange={handleLocationChange} />
+                                {detectedWard && (
+                                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.6rem', padding: '0.3rem 0.7rem', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.25)', borderRadius: 100, fontSize: '0.75rem', fontWeight: 600, color: '#3b82f6' }}>
+                                        🏘 Ward: {detectedWard}
                                     </div>
-                                ) : (
-                                    <>
-                                        <div style={{ padding: '0.65rem', background: 'var(--bg-page)', borderRadius: '50%', border: '1px solid var(--border-color)' }}>
-                                            <MapPin size={28} color="var(--text-muted)" />
-                                        </div>
-                                        <p style={{ fontSize: '0.88rem', fontWeight: 500 }}>Incident Location</p>
-                                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Required for geospatial analysis</p>
-                                        <button type="button" onClick={handleGetLocation}
-                                            style={{ padding: '0.5rem 1rem', background: '#4285F4', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                            <MapPin size={14} /> Auto-Fetch GPS
-                                        </button>
-                                    </>
                                 )}
                             </div>
                         </div>

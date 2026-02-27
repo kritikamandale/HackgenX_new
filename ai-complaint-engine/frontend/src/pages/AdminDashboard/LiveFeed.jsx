@@ -23,7 +23,7 @@ export default function LiveFeed() {
         fetchComplaints();
 
         // Socket.io Real-Time Connection
-        const socket = io('http://localhost:5000');
+        const socket = io(__API_BASE__);
         socket.on('new_complaint_processed', (newComplaint) => {
             setFeed(prev => [newComplaint, ...prev].slice(0, 10));
         });

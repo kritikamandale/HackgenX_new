@@ -19,7 +19,7 @@ export default function Sidebar() {
                     display: "flex", alignItems: "center", justifyContent: "center",
                     fontWeight: "bold", color: "#fff"
                 }}>AI</div>
-                <h2 className="text-gradient" style={{ fontSize: "1.2rem", fontWeight: 700, margin: 0 }}>OmniWatch</h2>
+                <h2 className="text-gradient" style={{ fontSize: "1.2rem", fontWeight: 700, margin: 0 }}>CivicSense</h2>
             </div>
 
             <nav style={{ flex: 1, display: "flex", flexDirection: "column", gap: "0.5rem" }}>

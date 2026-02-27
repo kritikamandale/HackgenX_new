@@ -8,12 +8,12 @@ export default function Home() {
     const [activeFaq, setActiveFaq] = useState(null);
 
     const faqs = [
-        { q: "What is OmniWatch (AI-PGRAMS)?", a: "OmniWatch is a centralized, AI-powered public grievance redressal platform that allows citizens to securely lodge, track, and resolve their complaints with various government departments 24x7." },
-        { q: "Is there any fee for filing a grievance?", a: "No, filing a grievance on OmniWatch is completely free of charge. Please beware of any fraudulent platforms requesting payment for submitting complaints." },
+        { q: "What is CivicSense?", a: "CivicSense is a centralized, AI-powered public grievance redressal platform that allows citizens to securely lodge, track, and resolve their complaints with various government departments 24x7." },
+        { q: "Is there any fee for filing a grievance?", a: "No, filing a grievance on CivicSense is completely free of charge. Please beware of any fraudulent platforms requesting payment for submitting complaints." },
         { q: "How long does it take for a complaint to be resolved?", a: "Resolution times vary depending on the complexity of the issue and the assigned department. However, our AI-routing ensures your complaint reaches the correct authority instantly, significantly expediting the process." },
         { q: "Can I track the status of my complaint?", a: "Yes, upon submitting a grievance, you will receive a unique tracking ID and auto-generated alerts via SMS/Email. You can use this ID in the \"View Status\" portal to monitor real-time updates." },
         { q: "What happens if my grievance is not resolved satisfactorily?", a: "If you are unsatisfied with the resolution, you have the option to reopen the grievance or escalate it within the platform by providing feedback on the redressal." },
-        { q: "What types of issues are NOT handled by this portal?", a: "OmniWatch does not deal with RTI matters, subjudice/court-related cases, religious matters, or internal disciplinary proceedings of government employees." }
+        { q: "What types of issues are NOT handled by this portal?", a: "CivicSense does not deal with RTI matters, subjudice/court-related cases, religious matters, or internal disciplinary proceedings of government employees." }
     ];
 
     return (
@@ -104,13 +104,13 @@ export default function Home() {
 
             {/* About the System */}
             <section id="about" className="glass-panel animate-slide-in" style={{ padding: '2.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                <h2 style={{ fontSize: '1.8rem', borderBottom: '2px solid var(--border-color)', paddingBottom: '0.5rem' }}>About OmniWatch (AI-PGRAMS)</h2>
+                <h2 style={{ fontSize: '1.8rem', borderBottom: '2px solid var(--border-color)', paddingBottom: '0.5rem' }}>About CivicSense</h2>
                 <div style={{ fontSize: '1rem', lineHeight: 1.7, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     <p>
-                        OmniWatch is an advanced online platform available to the citizens 24x7 to lodge their grievances to the public authorities on any subject related to service delivery. It is a single portal connected to all the Ministries/Departments of Government. Every Ministry and State has role-based access to this system.
+                        CivicSense is an advanced online platform available to the citizens 24x7 to lodge their grievances to the public authorities on any subject related to service delivery. It is a single portal connected to all the Ministries/Departments of Government. Every Ministry and State has role-based access to this system.
                     </p>
                     <p>
-                        The status of the grievance filed can be tracked with the unique registration ID provided at the time of registration of the complainant. OmniWatch also provides an appeal facility to the citizens if they are not satisfied with the resolution by the Grievance Officer.
+                        The status of the grievance filed can be tracked with the unique registration ID provided at the time of registration of the complainant. CivicSense also provides an appeal facility to the citizens if they are not satisfied with the resolution by the Grievance Officer.
                     </p>
                     <div style={{ display: 'flex', gap: '0.5rem', padding: '1rem', background: 'rgba(2, 132, 199, 0.05)', borderLeft: '4px solid var(--accent-primary)', borderRadius: '0 var(--radius-sm) var(--radius-sm) 0' }}>
                         <Info size={20} color="var(--accent-primary)" style={{ flexShrink: 0, marginTop: '2px' }} />

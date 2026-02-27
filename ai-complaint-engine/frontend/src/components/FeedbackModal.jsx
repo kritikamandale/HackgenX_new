@@ -77,7 +77,7 @@ export default function FeedbackModal({ isOpen, onClose }) {
                         </div>
                         <div>
                             <h2 style={{ fontSize: '1.15rem', margin: 0, color: 'var(--text-primary)' }}>Share Your Feedback</h2>
-                            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.15rem' }}>Help us improve OmniWatch</p>
+                            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.15rem' }}>Help us improve CivicSense</p>
                         </div>
                     </div>
                     <button onClick={handleClose} style={{
@@ -138,7 +138,7 @@ export default function FeedbackModal({ isOpen, onClose }) {
                                 </label>
                                 <textarea
                                     className="input-base"
-                                    placeholder="Share your experience, suggestions, or any issues you faced with OmniWatch..."
+                                    placeholder="Share your experience, suggestions, or any issues you faced with CivicSense..."
                                     value={comments} onChange={e => setComments(e.target.value)}
                                     required
                                     rows={4}

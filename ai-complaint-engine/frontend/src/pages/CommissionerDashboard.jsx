@@ -28,7 +28,7 @@ export default function CommissionerDashboard() {
 
     useEffect(() => {
         fetchStats();
-        const socket = io('http://localhost:5000');
+        const socket = io(__API_BASE__);
         socket.on('sla_breach', (alert) => {
             setSlaAlerts(prev => [alert, ...prev.slice(0, 9)]);
         });
